@@ -7,7 +7,9 @@ import { triageAndStore } from "./triage.js";
 import type { AgentEvent } from "./agent.js";
 
 const USAGE = `Usage:
-  ci-triage <owner/repo> [run-id]   Triage a failed run (the newest one if no id)
+  ci-triage <owner/repo> [run-id] [--json]
+                                    Triage a failed run (the newest one if no id).
+                                    --json prints the diagnosis as JSON on stdout.
   ci-triage serve [--port 8787]     Start the dashboard and its API on localhost
 
 Environment:
@@ -18,7 +20,9 @@ Environment:
 // The MCP server runs as a child process, so pin the data file to one absolute path.
 process.env.CI_TRIAGE_DATA = dataPath();
 const store = new DiagnosisStore(dataPath());
-const [cmd, ...rest] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const json = args.includes("--json");
+const [cmd, ...rest] = args.filter((a) => a !== "--json");
 
 function logEvent(e: AgentEvent) {
   if (e.type === "tool_call") console.error(`→ ${e.name} ${JSON.stringify(e.input).slice(0, 120)}`);
@@ -52,7 +56,9 @@ if (!cmd || cmd === "--help" || cmd === "-h") {
     process.exit(2);
   }
   try {
-    print(await triageAndStore({ repo: cmd, ...(runId ? { runId } : {}), store, onEvent: logEvent }));
+    const diagnosis = await triageAndStore({ repo: cmd, ...(runId ? { runId } : {}), store, onEvent: logEvent });
+    if (json) console.log(JSON.stringify(diagnosis));
+    else print(diagnosis);
   } catch (err) {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);

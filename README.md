@@ -101,6 +101,27 @@ Each diagnosis stores a **signature**: the failing lines with paths, hashes, num
 
 So if a flaky test was misdiagnosed as a code bug and someone wrote "it's the timezone on the runner", the next run with that signature starts from that note.
 
+## Share it over AgentMesh
+
+[AgentMesh](https://github.com/ricardosalcedo/agentmesh) is a peer-to-peer network for agents: paired machines can ask each other's nodes to run tasks, over TLS 1.3 with pinned keys. `integrations/agentmesh/ci_triage.py` turns ci-triage into an AgentMesh skill, `ci.triage`, so a teammate's agent can ask your node why their run failed without installing anything.
+
+```bash
+cp integrations/agentmesh/ci_triage.py ~/.agentmesh/skills/
+export CI_TRIAGE_ALLOWED_REPOS=my-org        # owners or owner/name it may look at
+agentmesh allow <peer-id> ci.triage          # who may call it
+agentmesh serve
+```
+
+From a paired machine:
+
+```bash
+agentmesh ask ci.triage --input '{"repo": "my-org/api", "run_id": 1234567890}'
+```
+
+Or from Claude Code on that machine, through AgentMesh's own MCP server: *"ask the mesh why run 1234567890 on my-org/api failed"*.
+
+The skill runs `ci-triage <repo> [run-id] --json` on your machine, so it uses your GitHub token and Claude credentials; that is why the allowlist and `agentmesh allow` matter. It validates the input before running anything, passes it as a fixed argument list (no shell), reports which tool the agent is on as AgentMesh progress, stops the run when the caller cancels, and returns only the diagnosis fields.
+
 ## Security
 
 - **Read-only.** No tool writes to GitHub. The token only needs `Actions: read` (and `Contents: read` for private repos).
@@ -113,6 +134,7 @@ So if a flaky test was misdiagnosed as a code bug and someone wrote "it's the ti
 ```bash
 npm run typecheck     # server, agent and dashboard
 npm test              # 49 tests: log parsing, classifier, store, MCP tools, agent loop, HTTP API, React UI
+python -m unittest discover -s integrations/agentmesh   # AgentMesh skill (needs: pip install agentmesh-node)
 npm run dev:dashboard # Vite dev server, proxies /api to the local API
 ```
 
@@ -121,6 +143,7 @@ src/core/       log cleaning, classifier, signatures, feedback store (no I/O to 
 src/mcp/        MCP server and GitHub REST client
 src/agent/      agent loop, MCP client, CLI, local HTTP API
 dashboard/      React + Vite dashboard
+integrations/   AgentMesh skill
 test/           Vitest tests with fixtures and fakes (no network)
 ```
 
