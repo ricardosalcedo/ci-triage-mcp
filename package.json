@@ -1,0 +1,38 @@
+{
+  "name": "ci-triage-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An MCP server, a Claude agent and a React dashboard that triage failed GitHub Actions runs and learn from developer feedback.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "workspaces": [
+    "dashboard"
+  ],
+  "bin": {
+    "ci-triage": "dist/agent/cli.js",
+    "ci-triage-mcp": "dist/mcp/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && npm run build -w dashboard",
+    "typecheck": "tsc -p tsconfig.json --noEmit && npm run typecheck -w dashboard",
+    "test": "vitest run && npm test -w dashboard",
+    "mcp": "tsx src/mcp/index.ts",
+    "triage": "tsx src/agent/cli.ts",
+    "serve": "tsx src/agent/cli.ts serve",
+    "dev:dashboard": "npm run dev -w dashboard"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.22.0",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
